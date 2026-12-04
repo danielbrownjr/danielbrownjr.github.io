@@ -5,7 +5,7 @@ The Live Workbench has a Spotify instrument. It is **off by default** until the 
 ## Architecture and privacy
 
 - GitHub Actions calls Spotify using secrets. The credentials and tokens are **never** sent to the browser or written to a repository file.
-- Every scheduled run creates a short-lived `data/spotify.json` inside the GitHub Actions workspace and deploys the site as a GitHub Pages **artifact**. The JSON is **never committed to Git history**.
+- A successful refresh creates a short-lived `data/spotify.json` inside the GitHub Actions workspace. Scheduled runs publish a GitHub Pages **artifact** only when they obtain a fresh snapshot. Pushes that trigger the workflow and manual runs can publish the site without Spotify data. The JSON is **never committed to Git history**.
 - The website only receives a track title, artist, album, cover URL, Spotify track URL, playing flag, and snapshot timestamp. No device information, account ID, playback history, or secret is published.
 - **Your current music is public** while it is playing. Anyone can visit or archive the page, so do not connect this feature if you want private listening. The static site does not retain a historical feed.
 - If updates are delayed more than 12 minutes, the browser stops labeling the last track as playing. GitHub Actions cron timing is best-effort, not guaranteed every five minutes.
@@ -31,11 +31,11 @@ The Live Workbench has a Spotify instrument. It is **off by default** until the 
    Never paste token values into a public issue, pull request, source file, or this document. Refresh tokens may be rotated or revoked by Spotify. Update the secret if Spotify invalidates the old token.
 4. Open **Settings → Pages → Build and deployment → Source** and select **GitHub Actions**. This switch is required because we deliberately do **not** commit track snapshots. Confirm the production site still deploys from the workflow.
 5. Open **Actions → Publish DB Lab (Spotify) → Run workflow** to verify the initial deployment. You can then visit the <https://danielbrownjr.github.io/#live-workbench> page. With Spotify playing a track, the widget should show it after the workflow completes; when idle it should say standby.
-6. If the workflow fails, inspect its status in Actions. The script intentionally avoids printing credentials and does not overwrite a valid snapshot on Spotify API failure.
+6. If Spotify does not refresh, expand **Refresh optional Spotify snapshot** in Actions. HTTP failures show the request stage and status code. Credentials and API response bodies stay out of the logs. A skipped scheduled deployment leaves the existing site in place.
 
 ### Disable the feature
 
-Remove the three repository secrets or remove its scheduled workflow. Once a new Pages artifact is deployed without a snapshot, the widget returns to standby. Revoke the application's access in Spotify Account → Apps if you want to revoke access entirely.
+Remove the three repository secrets, then run the publish workflow manually. Once a new Pages artifact is deployed without a snapshot, the widget returns to standby. Revoke the application's access in Spotify Account → Apps if you want to revoke access entirely.
 
 ## Local tests
 
