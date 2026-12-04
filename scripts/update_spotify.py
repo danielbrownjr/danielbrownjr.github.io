@@ -73,6 +73,7 @@ def main():
         print("Spotify secrets not configured; skipping snapshot.")
         return 0
     credentials = base64.b64encode((client_id + ":" + client_secret).encode()).decode("ascii")
+    request_stage = "token refresh"
     try:
         response = post_form(
             "https://accounts.spotify.com/api/token",
@@ -80,14 +81,21 @@ def main():
             {"Authorization": "Basic " + credentials, "Content-Type": "application/x-www-form-urlencoded"},
         )
         access_token = response["access_token"]
+        request_stage = "currently playing"
         track_data = get_currently_playing(access_token)
         result = snapshot(track_data)
         OUT.parent.mkdir(parents=True, exist_ok=True)
         OUT.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        if output_path := os.environ.get("GITHUB_OUTPUT"):
+            with open(output_path, "a", encoding="utf-8") as output:
+                output.write("snapshot_written=true\n")
         print("Spotify public snapshot updated: " + ("playing" if result["is_playing"] else "idle"))
         return 0
+    except urllib.error.HTTPError as error:
+        print(f"Spotify {request_stage} failed (HTTP {error.code}).", file=sys.stderr)
+        return 1
     except (urllib.error.URLError, ValueError, KeyError, OSError) as error:
-        print("Spotify update failed (" + type(error).__name__ + "); keeping prior snapshot.", file=sys.stderr)
+        print("Spotify update failed (" + type(error).__name__ + ").", file=sys.stderr)
         return 1
 
 
