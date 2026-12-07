@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'index.html'
+      - 'links/**'
+      - 'resources/images/kofi-banner.webp'
       - 'resources/css/workbench.css'
       - 'resources/js/workbench.js'
       - 'resources/css/spotify.css'
@@ -59,6 +61,43 @@ jobs:
           assert Path("resources/js/spotify.js").is_file(), "Missing Spotify script"
           assert 'id="spotify-now-playing"' in content, "Missing Spotify panel"
           print(f"HTML smoke checks passed: {len(doc.ids)} IDs, {len(doc.links)} links")
+          PY
+      - name: Check standalone links page and publication inputs
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class Links(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.hrefs = []
+                  self.objects = []
+                  self.noindex = False
+              def handle_starttag(self, tag, attrs):
+                  a = dict(attrs)
+                  if tag == 'a':
+                      self.hrefs.append(a.get('href', ''))
+                  if tag == 'object':
+                      self.objects.append(a.get('data', ''))
+                  if tag == 'meta' and a.get('name') == 'robots':
+                      self.noindex = 'noindex' in a.get('content', '')
+          root = Path.cwd()
+          for path in (Path('index.html'), Path('links/index.html')):
+              doc = Links()
+              doc.feed(path.read_text())
+              assert 'https://ko-fi.com/opinion_panda' in doc.hrefs
+              assert doc.objects, f'Missing Ko-fi banner: {path}'
+              for asset in doc.objects:
+                  assert (path.parent / asset).is_file(), f'Missing asset: {asset}'
+              if path.parent.name == 'links':
+                  assert doc.noindex
+                  assert '../' in doc.hrefs
+              else:
+                  assert not any(h in ('links/', '/links/', 'links/index.html', '/links/index.html') for h in doc.hrefs)
+          banner = Path('resources/images/kofi-banner.webp').read_bytes()
+          assert banner[:4] == b'RIFF' and banner[8:12] == b'WEBP'
+          print('Standalone page, banner and unlisted navigation checks passed')
           PY
       - name: Check external workbench JavaScript
         run: node --check resources/js/workbench.js
