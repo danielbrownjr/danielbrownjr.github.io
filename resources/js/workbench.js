@@ -8,10 +8,10 @@
   const refresh = document.getElementById("workbench-refresh");
   const api = "https://api.github.com";
   const tracked = [
-    "danielbrownjr/DragonBreath",
-    "danielbrownjr/BandiC5",
-    "thetechbenders/badger-i-hardly-knew-her"
-  ];
+    "thetechbenders/swuf",
+    "danielbrownjr/klipipe",
+    "danielbrownjr/picospectre"
+];
   const eventLabels = {
     PushEvent: "Pushed commits",
     PullRequestEvent: "Worked on a pull request",
