@@ -4,6 +4,7 @@ on:
     branches: [master]
     paths:
       - 'index.html'
+      - 'links/**'
       - 'resources/**'
       - 'scripts/update_spotify.py'
       - '.github/workflows/spotify-snapshot.yml'
@@ -57,7 +58,11 @@ jobs:
         run: |
           mkdir -p public
           cp index.html public/index.html
+          mkdir -p public/links
+          cp links/index.html public/links/index.html
+          test -s public/links/index.html
           cp -R resources public/resources
+          test -s public/resources/images/kofi-banner.webp
           cp favicon.ico favicon.svg public/
           test -s public/favicon.ico && test -s public/favicon.svg
           if [[ "$FRESH_SNAPSHOT" == true ]]; then
